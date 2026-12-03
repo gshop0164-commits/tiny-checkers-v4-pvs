@@ -1,8 +1,8 @@
-import json,os,sys,urllib.request as u,urllib.error as e
-U=os.environ.get("MAKEFUN_ENV_URL") or sys.exit("MAKEFUN_ENV_URL is not set")
-A=[[]for _ in range(32)];J=[[]for _ in range(32)]
-for i in range(32):
- r,c=i//4,(i%4)*2+(i//4&1)
+import json,os,urllib.request as u,urllib.error as e
+U=os.getenv("MAKEFUN_ENV_URL")or exit("MAKEFUN_ENV_URL is not set")
+R=range(32);A=[[]for _ in R];J=[[]for _ in R]
+for i in R:
+ r,c=i//4,i%4*2+(i//4&1)
  for d in(-1,1):
   for f in(-1,1):
    n,m=r+d,c+f
@@ -10,17 +10,17 @@ for i in range(32):
     j=n*4+(m-(n&1))//2;A[i].append((j,d));l,k=r+2*d,c+2*f
     if 0<=l<8 and 0<=k<8:J[i].append((j,l*4+(k-(l&1))//2,d))
 M={'.':0,'b':1,'B':2,'w':3,'W':4}
-T={};K=[[]for _ in range(64)];D=8
-def sq(s):return(int(s[1])-1)*4+((ord(s[0])-97)-(int(s[1])-1&1))//2
+T={};K=[[]for _ in[0]*64];D=8
+def sq(s):r=int(s[1])-1;return r*4+((ord(s[0])-97)-(r&1))//2
 def md(a,z):
- r=(a//4+z//4)//2;c=((a%4)*2+(a//4&1)+(z%4)*2+(z//4&1))//2;return r*4+(c-(r&1))//2
+ r=(a//4+z//4)//2;c=(a%4+z%4)+((a//4&1)+(z//4&1))//2;return r*4+(c-(r&1))//2
 def jp(b,i,p,s,pa,ou):
  x=0
  for m,l,d in J[i]:
   q=b[m]
   if q and(q<3)!=(s>0)and not b[l]and(p%2==0 or d==s):
    x=1;b[m]=0;b[i]=0;b[l]=p
-   if p&1 and((s>0 and l//4==7)or(s<0 and l//4==0)):ou.append(tuple(pa+[l]))
+   if p&1 and(l//4==7 if s>0 else l//4==0):ou.append(tuple(pa+[l]))
    else:jp(b,l,p,s,pa+[l],ou)
    b[m]=q;b[i]=p;b[l]=0
  if not x and len(pa)>1:ou.append(tuple(pa))
@@ -39,18 +39,16 @@ def ap(b,pa):
  n=bytearray(b);p=n[pa[0]];n[pa[0]]=0
  for a,z in zip(pa,pa[1:]):
   if abs(a//4-z//4)==2:n[md(a,z)]=0
- if p&1 and((p<3 and pa[-1]//4==7)or(p>2 and pa[-1]//4==0)):p+=1
+ if p&1 and(pa[-1]//4==7 if p<3 else pa[-1]//4==0):p+=1
  n[pa[-1]]=p;return bytes(n)
 def ev(b):
  t=0
  for i,p in enumerate(b):
   if p:
-   r,c=i//4,(i%4)*2+(i//4&1);g=1 if p<3 else-1;v=100 if p&1 else 200
-   if p&1:v+=6*(r if p<3 else 7-r)+(3 if 3<=c<=4 else 0)
+   r,c=i//4,i%4*2+(i//4&1);g=1-2*(p>2);v=200-100*(p&1)
+   if p&1:v+=6*(r if p<3 else 7-r)+3*(3<=c<=4)
    else:v+=7-abs(2*r-7)-abs(2*c-7)
-   m=0
-   for j,d in A[i]:
-    if not b[j] and(p%2==0 or d==(1 if p<3 else-1)):m+=1
+   m=sum(not b[j] and(p%2==0 or d==(1 if p<3 else-1))for j,d in A[i])
    t+=g*(v+2*m)
  return t
 def qs(b,s,a,be,pl):
@@ -71,21 +69,19 @@ def sr(b,s,d,a,be,pl):
   if f==0:return v
   if f==1 and v>=be:return v
   if f==2 and v<=a:return v
- tm=z[3] if z else None
+ tm=z[3]if z else None
  mv=gen(b,s)
  if not mv:return-10000+pl
  def ok(x):
-  v=(len(x)-1)*100
+  v=len(x)*100-100
   for q,y in zip(x,x[1:]):
    if abs(q//4-y//4)==2:
-    p=b[md(q,y)];v+=100 if p&1 else 200
+    p=b[md(q,y)];v+=200-100*(p&1)
   if x==tm:v+=10000
   p=b[x[0]]
-  if p&1 and((p<3 and x[-1]//4==7)or(p>2 and x[-1]//4==0)):v+=500
+  if p&1 and(x[-1]//4==7 if p<3 else x[-1]//4==0):v+=500
   if x in K[pl]:v+=300
-  z=x[-1];lc=(z%4)*2+(z//4&1)
-  if 3<=lc<=4:v+=40
-  if p&1:v+=8*((x[-1]//4-x[0]//4) if p<3 else (x[0]//4-x[-1]//4))
+  z=x[-1];v+=40*(3<=z%4*2+(z//4&1)<=4)+8*(p&1)*((z//4-x[0]//4)if p<3 else(x[0]//4-z//4))
   return-v
  mv.sort(key=ok)
  bs=-10**9;bm=None
@@ -113,7 +109,7 @@ def rt(b,s,ps,d,a,be):
  return bs,bm
 def chs(pos,legal):
  if len(T)>2e5:T.clear()
- b=bytes(M[c]for c in pos.split()[0]);s=1 if pos.split()[1]=='b' else-1
+ q=pos.split();b=bytes(M[c]for c in q[0]);s=1 if q[1]=='b' else-1
  ps=[tuple(sq(m[i:i+2])for i in range(0,len(m),2))for m in legal]
  if len(ps)<2:return legal[0]
  best=None;pv=0
