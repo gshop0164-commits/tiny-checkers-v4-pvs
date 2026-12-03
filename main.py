@@ -83,6 +83,9 @@ def sr(b,s,d,a,be,pl):
   p=b[x[0]]
   if p&1 and((p<3 and x[-1]//4==7)or(p>2 and x[-1]//4==0)):v+=500
   if x in K[pl]:v+=300
+  z=x[-1];lc=(z%4)*2+(z//4&1)
+  if 3<=lc<=4:v+=40
+  if p&1:v+=8*((x[-1]//4-x[0]//4) if p<3 else (x[0]//4-x[-1]//4))
   return-v
  mv.sort(key=ok)
  bs=-10**9;bm=None
